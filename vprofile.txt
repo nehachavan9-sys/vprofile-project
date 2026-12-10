@@ -1,0 +1,415 @@
+1. Create a Jenkins freestyle job to pull source code from a Git repository, build the project 
+using Maven, and archive the generated artifact. use git Repository:(https://github.com/hkhcoder/vprofileproject.git) branch: main.Steps to include: ● Create a new freestyle job. ● Configure the Git repository in the "Source Code Management" section. ● In the "Build" step, invoke the top-level Maven target (e.g., clean install). ● Add a "Post-build Action" to archive the artifacts (e.g., target/*.war). 
+>>>1. Create New Item fi Freestyle project. SCM fi Git URL https://github.com/hkhcoder/vprofile-project.git, branch */main.
+2. Build step fi Invoke top-level Maven targets fi clean install.
+3. Post-build Action fi Archive artifacts fi target/*.war. Build Now and verify Artifacts.
+4. Versioned WAR: add Execute shell after Maven:
+set -eu
+mkdir -p versions
+WAR=$(find target -maxdepth 1 -name '*.war' -type f | head -n 1)
+test -n "$WAR"
+cp "$WAR" "versions/vprofile-${BUILD_NUMBER}_$(date +%Y%m%d_%H%M%S).war
+-----------------------------------------------------------------------------------------------
+2. Build a Jenkins freestyle project that automates the following tasks for a Maven project: 
+use git Repository: https://github.com/hkhcoder/vprofile-project.git 
+branch: main ● Pull the source code from the Git repository. ● Build the project using Maven to generate a .war file. ● Implement a strategy to version the .war file with the format projectname-build_id.time_stamp.war and store it in a separate versions directory. 
+>>> 1. Under Source Code Management:
+   - Select Git.
+   - Repository URL: https://github.com/hkhcoder/vprofile-project.git
+   - Branch: */main
+2. Under Build Steps:
+   - Select Invoke top-level Maven targets.
+   - Goals: clean install
+3. Click Add build step → Execute shell.
+4. Add this script:
+mkdir -p versions
+WAR_FILE=$(find target -name "*.war" | head -n 1)
+TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+cp "$WAR_FILE" "versions/vprofile-${BUILD_NUMBER}_${TIMESTAMP}.war"
+7. Click Save.
+8. Click Build Now.
+9. Check Console Output to verify the successful build.
+10. Verify the versioned WAR file inside the versions directory.
+----------------------------------------------------------------------------------------------
+3.Schedule above job to run periodically every 5 minutes. (i.e. Q2)  give only main steps
+>>>> 1. Click Configure.
+2. Go to Build Triggers.
+3. Select Build periodically.
+4. Enter this schedule in the Schedule field:
+   H/5 * * * *
+5. Click Save.
+Result: Jenkins will automatically run the job every 5 minutes.
+------------------------------------------------------------------------------------------------
+5. Build a Jenkins Freestyle Job that performs the following tasks: 
+• Pull the latest source code from your own GitHub repository.  
+• Build a Docker image using the Dockerfile present in the repository.  
+• Run a Docker container from the built image.  
+• Push the Docker image to Docker Hub with appropriate tags (latest and build number). give main steps
+
+>>>1. Click New Item.
+2. Enter job name: Docker-Build-Push.
+3. Select Freestyle project → Click OK.
+4. Under Source Code Management:
+   - Select Git.
+   - Enter your GitHub repository URL.
+   - Branch: */main.
+5. Under Build Steps → Add build step → Execute shell.
+6. Add the following commands:
+docker build -t your-dockerhub-username/myapp:latest .
+docker tag your-dockerhub-username/myapp:latest your-dockerhub-username/myapp:${BUILD_NUMBER}
+
+docker run -d --name myapp-${BUILD_NUMBER} your-dockerhub-username/myapp:latest
+
+docker login -u your-dockerhub-username -p your-dockerhub-password
+
+docker push your-dockerhub-username/myapp:latest
+docker push your-dockerhub-username/myapp:${BUILD_NUMBER}
+
+7. Replace your-dockerhub-username with your Docker Hub username and myapp with your image name.
+8. Click Save → Build Now.
+9. Check Console Output to verify successful execution.
+10. Open Docker Hub and verify that both latest and build-number tags are available.
+----------------------------------------------------------------------------------------------------
+1. implement a Jenkins Declarative Pipeline that integrates Maven build, unit testing, and 
+Slack notifications. 
+>>>>> 1. New Item.
+2. Enter job name: VProfile-Pipeline.
+3. Select Pipeline → Click OK.
+4. Configure Jenkins tools:
+   - Maven: 3.9.10
+   - JDK: openjdk 21.0.7
+5. Go to Pipeline → Select Pipeline script.
+6. Add this Declarative Pipeline script:
+pipeline {
+    agent {
+        label 'builtinubuntu'
+    }
+
+    tools {
+        maven '3.9.10'
+        jdk 'openjdk 21.0.7'
+    }
+
+    stages {
+        stage('Fetch Code') {
+            steps {
+                git branch: 'main',
+                url: 'https://github.com/hkhcoder/vprofile-project.git'
+            }
+        }
+
+        stage('Build Code') {
+            steps {
+                sh 'mvn clean package -DskipTests'
+                sh 'mkdir -p versions'
+                sh 'cp target/vprofile-v2.war versions/'
+            }
+        }
+
+        stage('Unit Test') {
+            steps {
+                sh 'mvn test'
+            }
+        }
+    }
+
+    post {
+        success {
+            slackSend(
+                channel: '#jenkinsserver',
+                color: 'good',
+                message: "SUCCESS: ${env.JOB_NAME} - Build #${env.BUILD_NUMBER}"
+            )
+        }
+
+        failure {
+            slackSend(
+                channel: '#jenkinsserver',
+                color: 'danger',
+                message: "FAILURE: ${env.JOB_NAME} - Build #${env.BUILD_NUMBER}"
+            )
+        }
+
+        unstable {
+            slackSend(
+                channel: '#jenkinsserver',
+                color: 'warning',
+                message: "UNSTABLE: ${env.JOB_NAME} - Build #${env.BUILD_NUMBER}"
+            )
+        }
+    }
+}
+
+7. Configure Slack:
+   - Install Slack Notification Plugin.
+   - Add Slack workspace credentials in Jenkins.
+   - Configure Slack integration.
+   - Set channel: #jenkinsserver.
+8. Click Save.
+9. Click Build Now.
+10. Check Console Output and verify the Slack notification.
+---------------------------------------------------------------------------------------------------
+2. Create a Jenkins Declarative Pipeline to automate building and pushing a Docker image to 
+Docker Hub. 
+>>>> 1. New Item.
+2. Enter job name: Docker-Build-Push-Pipeline.
+3. Select Pipeline → Click OK.
+4. Add Docker Hub credentials:
+   - Go to Manage Jenkins → Credentials.
+   - Click Add Credentials.
+   - Kind: Username with password.
+   - Enter Docker Hub username and password/token.
+   - ID: docker-hub-credentials.
+   - Click Save.
+5. Go to Pipeline → Pipeline script.
+6. Add this script:
+pipeline {
+    agent any
+
+    environment {
+        DOCKER_IMAGE = 'your-dockerhub-username/spnodeserver'
+    }
+
+    stages {
+        stage('Fetch Code') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/ajay-raut/spnodeserver.git'
+            }
+        }
+
+        stage('Build and Push Docker Image') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'docker-hub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+
+                        docker build -t $DOCKER_IMAGE:latest .
+                        docker tag $DOCKER_IMAGE:latest $DOCKER_IMAGE:$BUILD_NUMBER
+
+                        docker push $DOCKER_IMAGE:latest
+                        docker push $DOCKER_IMAGE:$BUILD_NUMBER
+
+                        docker logout
+                    '''
+                }
+            }
+        }
+    }
+}
+
+7. Replace your-dockerhub-username with your Docker Hub username.
+8. Ensure Docker is installed and Jenkins has permission to run Docker commands.
+9. Click Save → Build Now.
+10. Check Console Output and Docker Hub to verify both tags:
+    - latest
+    - Jenkins build number.
+----------------------------------------------------------------------------------------------------
+3. implement a Jenkins Declarative Pipeline that builds, tests, and analyzes a Java project with 
+code quality checks. 
+>>>>1. New Item.
+2. Enter job name: Java-Code-Quality-Pipeline.
+3. Select Pipeline → Click OK.
+4. Configure tools under Manage Jenkins → Tools:
+   - Maven: 3.9.10
+   - JDK: openjdk 21.0.7
+   - SonarQube Scanner: sonarscaner720
+5. Configure SonarQube under Manage Jenkins → System:
+   - Name: sonarserver
+   - Add SonarQube server URL and authentication token.
+6. Install required plugins:
+   - Pipeline
+   - SonarQube Scanner
+   - Sonar Quality Gates
+   - JUnit
+7. Go to Pipeline → Pipeline script and paste:
+pipeline {
+    agent {
+        label 'builtinubuntu'
+    }
+
+    tools {
+        maven '3.9.10'
+        jdk 'openjdk 21.0.7'
+    }
+
+    stages {
+        stage('Fetch Code') {
+            steps {
+                git branch: 'atom',
+                    url: 'https://github.com/hkhcoder/vprofile-project.git'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh 'mvn install -DskipTests'
+            }
+            post {
+                success {
+                    archiveArtifacts artifacts: 'target/*.war',
+                                     fingerprint: true
+                }
+            }
+        }
+
+        stage('Unit Test') {
+            steps {
+                sh 'mvn test'
+            }
+        }
+
+        stage('Checkstyle Analysis') {
+            steps {
+                sh 'mvn checkstyle:checkstyle'
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'sonarscaner720'
+
+                    withSonarQubeEnv('sonarserver') {
+                        sh """
+                        ${scannerHome}/bin/sonar-scanner \
+                        -Dsonar.projectKey=jenkins \
+                        -Dsonar.sources=src/ \
+                        -Dsonar.java.binaries=target/test-classes/com/visualpathit/account/controllerTest/ \
+                        -Dsonar.junit.reportPaths=target/surefire-reports/ \
+                        -Dsonar.jacoco.reportPaths=target/jacoco.exec \
+                        -Dsonar.checkstyle.reportPaths=target/checkstyle-result.xml
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+    }
+}
+
+8. Click Save.
+9. Click Build Now.
+10. Check Console Output and verify all stages are successful.
+11. Check the SonarQube dashboard for the project key jenkins and its Quality Gate result.
+----------------------------------------------------------------------------------------------------
+1. Launch two new virtual machine instances. The first should run an operating system from 
+the Debian family, and the second should run one from the Red Hat family. 
+>>>>1. Open VirtualBox / VMware.
+2. Click New to create the first VM.
+   - Name: Debian-VM
+   - OS: Ubuntu (Debian family)
+   - RAM: 2 GB
+   - Disk: 20 GB
+   - Install Ubuntu Server.
+3. Click New to create the second VM.
+   - Name: RedHat-VM
+   - OS: Rocky Linux / CentOS (Red Hat family)
+   - RAM: 2 GB
+   - Disk: 20 GB
+   - Install Rocky Linux or CentOS.
+4. Start both virtual machines.
+5. Complete the OS installation and create login credentials.
+6. Check the IP address of both VMs:
+ip addr
+
+7. Verify both VMs are running and can communicate over the network.
+Result:
+- VM 1: Ubuntu (Debian family).
+- VM 2: Rocky Linux / CentOS (Red Hat family).
+----------------------------------------------------------------------------------------------------
+2. Create a project folder containing an ansible.cfg file and an inventory file. The inventory 
+file should contain the details for two managed nodes. Then, establish and test the 
+connection between the Ansible control node and the two managed nodes.
+>>>>1) Install Ansible on the Control Node (Ubuntu):
+sudo apt update
+sudo apt install ansible -y
+2. Create a project folder:
+mkdir ansible-project
+cd ansible-project
+3. Create the configuration file: nano ansible.cfg
+   Add:
+[defaults]
+inventory = inventory
+host_key_checking = False
+4. Create the inventory file: nano inventory
+Add the two managed node IP addresses:
+[debian]
+debian-node ansible_host=192.168.1.10 ansible_user=ubuntu
+[redhat]
+redhat-node ansible_host=192.168.1.20 ansible_user=rocky
+Replace the IP addresses and usernames with your actual VM details.
+5. Generate an SSH key on the control node: ssh-keygen
+6. Copy the SSH key to both managed nodes:
+ssh-copy-id ubuntu@192.168.1.10
+ssh-copy-id rocky@192.168.1.20
+7. Test SSH connections:
+ssh ubuntu@192.168.1.10
+ssh rocky@192.168.1.20
+8. Test Ansible connectivity:
+ansible all -m ping
+9. Verify that both managed nodes return:
+SUCCESS
+"ping": "pong"
+Result: Ansible control node successfully connects to both Debian-family and Red Hat-family managed nodes.
+---------------------------------------------------------------------------------------------------
+I. Install Apache2 on Debian
+ansible debian -b -m apt -a "name=apache2 state=present update_cache=yes"
+
+II. Install HTTPD on Red Hat
+ansible redhat -b -m yum -a "name=httpd state=present"
+
+III. Demonstrate Copy Module
+Create a file:
+echo "Hello Ansible" > test.txt
+
+Copy it to Debian node:
+ansible debian -b -m ansible.builtin.copy -a "src=test.txt dest=/tmp/test.txt"
+
+IV. Demonstrate File Module
+Create a directory:
+ansible all -b -m ansible.builtin.file -a "path=/tmp/ansible-demo state=directory mode=0755"
+
+V. Copy Module Using Ad-hoc Command
+Copy a file to both nodes:
+ansible all -b -m copy -a "src=test.txt dest=/tmp/demo.txt"
+
+VI. Demonstrate Service Module
+Start Apache2 on Debian:
+ansible debian -b -m service -a "name=apache2 state=started enabled=yes"
+
+Start HTTPD on Red Hat:
+ansible redhat -b -m service -a "name=httpd state=started enabled=yes"
+
+VII. Demonstrate APT Module
+Update Debian packages:
+ansible debian -b -m apt -a "update_cache=yes"
+
+VIII. Demonstrate YUM Module
+Install Git on Red Hat:
+ansible redhat -b -m yum -a "name=git state=present"
+
+IX. Demonstrate User Module
+Create a user on both nodes:
+ansible all -b -m user -a "name=ansibleuser state=present"
+
+X. Demonstrate Setup Module
+Check system information of both nodes:
+ansible all -m ansible.builtin.setup
+
+Final Verification
+Check connectivity:
+ansible all -m ping
+
+Result: Successfully executed Ansible ad-hoc commands using apt, 
