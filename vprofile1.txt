@@ -1,0 +1,176 @@
+1. Deploy postgres Database with adminer on k8s cluster having one master and one worker 
+node. 
+>>>>>>1. Start Kubernetes Cluster
+   - Start one master node and one worker node.
+   - Verify nodes:
+   kubectl get nodes
+2. Create PostgreSQL Deployment
+   - Create postgres-deployment.yaml.
+   - Configure PostgreSQL image, username, password, and database.
+   - Create a PostgreSQL Service.
+3. Create Adminer Deployment
+   - Create adminer-deployment.yaml.
+   - Use the adminer Docker image.
+   - Set the PostgreSQL service name as the database server.
+   - Expose Adminer using NodePort.
+4. Apply YAML Files
+   kubectl apply -f postgres-deployment.yaml
+   kubectl apply -f adminer-deployment.yaml
+5. Check Deployments and Pods
+   kubectl get deployments
+   kubectl get pods
+   kubectl get services
+6. Access Adminer
+   - Open browser.
+   - Enter:
+   http://WORKER_NODE_IP:NODEPORT
+7. Login to Adminer
+   - System: PostgreSQL
+   - Server: postgres
+   - Username: postgres
+   - Password: Your configured password
+   - Database: Your configured database
+Result: PostgreSQL database and Adminer are successfully deployed and running on the Kubernetes cluster.
+------------------------------------------------------------------------------------------------------
+1.  Deploy a two-tier application, including a PostgreSQL database and a Go API on k8s.
+>>>>>
+1. Start Kubernetes Cluster
+   - Start one master node and one worker node.
+   - Check nodes:
+   kubectl get nodes
+2. Deploy PostgreSQL Database
+   - Create postgres-deployment.yaml.
+   - Configure PostgreSQL image, username, password, and database.
+   - Create a PostgreSQL Service.
+3. Create Go API Application
+   - Clone the Go API GitHub repository.
+   - Create a Dockerfile.
+   - Build the Docker image.
+   - Push the image to Docker Hub.
+4. Deploy Go API
+   - Create go-api-deployment.yaml.
+   - Configure the Go API Docker image.
+   - Set PostgreSQL connection details using environment variables.
+   - Create a Service to expose the Go API.
+5. Apply YAML Files
+   kubectl apply -f postgres-deployment.yaml
+   kubectl apply -f go-api-deployment.yaml
+6. Verify Deployments
+   kubectl get pods
+   kubectl get deployments
+   kubectl get services
+7. Test the Application
+   - Access the Go API using its NodePort or LoadBalancer IP.
+   - Test API endpoints using a browser or Postman.
+   - Verify database connectivity.
+Result: PostgreSQL and Go API are successfully deployed and connected as a two-tier application on Kubernetes.
+-------------------------------------------------------------------------------------------------------
+1. Develop a three-tier application with a PostgreSQL database, a Go API, and a presentation 
+layer utilizing any frontend technology that consumes the Go API. 
+>>>>>>>>
+1. Start Kubernetes Cluster
+   - Start one master node and one worker node.
+   - Verify nodes:
+   kubectl get nodes
+2. Deploy PostgreSQL Database (Backend)
+   - Create postgres-deployment.yaml.
+   - Configure database name, username, and password.
+   - Create PostgreSQL Service.
+3. Develop Go API (Application Layer)
+   - Clone the Go API project.
+   - Configure PostgreSQL connection.
+   - Create a Dockerfile.
+   - Build and push the Docker image to Docker Hub.
+4. Develop Frontend (Presentation Layer)
+   - Create a frontend using HTML, CSS, JavaScript or React.
+   - Configure it to consume the Go API.
+   - Create a Dockerfile.
+   - Build and push the frontend image to Docker Hub.
+5. Deploy Go API
+   - Create go-api-deployment.yaml.
+   - Configure API image and database connection details.
+   - Create API Service.
+6. Deploy Frontend
+   - Create frontend-deployment.yaml.
+   - Configure frontend Docker image.
+   - Create NodePort Service to access the frontend.
+7. Apply All YAML Files
+   kubectl apply -f postgres-deployment.yaml
+   kubectl apply -f go-api-deployment.yaml
+   kubectl apply -f frontend-deployment.yaml
+8. Verify Kubernetes Resources
+   kubectl get pods
+   kubectl get deployments
+   kubectl get services
+9. Access Application
+   - Open browser.
+   - Enter http://WORKER_NODE_IP:NODEPORT.
+   - Test frontend functionality and API connectivity.
+Result: Successfully deploy a three-tier application consisting of PostgreSQL, Go API, and frontend on Kubernetes.
+----------------------------------------------------------------------------------------------------
+1. Launch MLflow tracking server & also Configure the MLflow Tracking Client.
+>>>>>
+1. Install MLflow
+   pip install mlflow
+2. Create MLflow Tracking Directory
+   mkdir mlflow
+   cd mlflow
+3. Start MLflow Tracking Server
+   mlflow server --host 0.0.0.0 --port 5000
+4. Open MLflow UI
+   - Open browser.
+   - Enter http://localhost:5000.
+5. Configure MLflow Tracking Client
+   Create a Python file named client.py.
+6. Add Client Configuration
+   import mlflowmlflow.set_tracking_uri("http://localhost:5000")mlflow.set_experiment("MyFirstExperiment")with mlflow.start_run():    mlflow.log_param("learning_rate", 0.01)    mlflow.log_metric("accuracy", 0.95)print("MLflow tracking configured successfully")
+7. Run the Client
+   python client.py
+8. Verify Results
+   - Open MLflow UI.
+   - Check the experiment.
+   - Verify logged parameters and metrics.
+Result: Successfully launched the MLflow Tracking Server and configured the MLflow Tracking Client.
+-------------------------------------------------------------------------------------------------
+Wine Quality Prediction 
+>>>>
+Step 1: Prepare Your Data
+1. Download the Wine Quality dataset.
+2. Load the dataset using Pandas.
+3. Separate input features (X) and target (wine quality).
+4. Split data into training and testing sets.
+5. Perform data preprocessing.
+Step 2: Define Model Architecture
+1. Import TensorFlow/Keras.
+2. Create a neural network.
+3. Add input, hidden, and output layers.
+4. Configure the model to predict wine quality.
+Step 3: Set Up Hyperparameter Optimization
+1. Import MLflow.
+2. Define hyperparameters:
+   - Learning Rate
+   - Momentum
+3. Define RMSE as the evaluation metric.
+4. Configure MLflow experiment tracking.
+Step 4: Run Hyperparameter Optimization
+1. Train the neural network with different learning rates.
+2. Test different momentum values.
+3. Calculate RMSE for each combination.
+4. Log parameters and RMSE values in MLflow.
+5. Find the best combination with minimum RMSE.
+Step 5: Analyze Results in MLflow UI
+1. Open MLflow UI:
+   http://localhost:5000
+2. Select the Wine Quality experiment.
+3. Compare different runs.
+4. Check learning rate, momentum, and RMSE.
+5. Identify the best-performing model.
+Step 6: Register Your Best Model
+1. Select the best MLflow run.
+2. Register the model in MLflow Model Registry.
+3. Give the model name: WineQualityModel.
+4. Assign the appropriate model version.
+5. Verify the registered model in MLflow UI.
+Result: Successfully trained a neural network, 
+optimized learning rate and momentum, minimized RMSE, 
+and registered the best wine quality prediction model in MLflow.
