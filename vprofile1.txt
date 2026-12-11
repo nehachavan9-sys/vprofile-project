@@ -174,3 +174,306 @@ Step 6: Register Your Best Model
 Result: Successfully trained a neural network, 
 optimized learning rate and momentum, minimized RMSE, 
 and registered the best wine quality prediction model in MLflow.
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+2. Search experiments and view the metadata associated with the Experiments that are on the 
+server.
+>>>>>>>
+1. Start the MLflow Tracking Server:
+mlflow server --host 127.0.0.1 --port 5000
+
+2. Open your browser:
+http://127.0.0.1:5000
+
+3. Open the Experiments section in MLflow UI.
+4. View the list of available experiments.
+5. Click on an experiment name.
+6. View experiment metadata:
+   - Experiment ID
+   - Experiment Name
+   - Creation Time
+   - Last Update Time
+   - Lifecycle Stage
+   - Artifact Location
+7. Search for an experiment using the search bar.
+8. Select an experiment to view its associated runs, parameters, metrics, and artifacts.
+Result: Successfully searched MLflow experiments and viewed their associated metadata.
+-----------------------------------------------------------------------------------------------
+3. Display default experiment name and life cycle stage.
+>>>>>>>
+1. Open CMD.
+2. Create a Python file named experiment.py.
+3. Add the following code:
+import mlflowmlflow.set_tracking_uri("http://127.0.0.1:5000")experiment = mlflow.get_experiment("0")print("Experiment Name:", experiment.name)print("Lifecycle Stage:", experiment.lifecycle_stage)
+4. Run the Python file:
+python experiment.py
+5. Check the output.
+Expected Output:
+Experiment Name: Default
+Lifecycle Stage: active
+Result: Successfully displayed the default MLflow experiment name and lifecycle stage.
+-----------------------------------------------------------------------------------------------
+4. Create apples experiment with meaningful tags & Use search_experiments() to search on 
+the project_name tag key.
+>>>>>>
+Create Python File
+Create a file named apples.py.
+2. Add the Following Code
+import mlflow
+mlflow.set_tracking_uri("http://127.0.0.1:5000")
+tags = {    "project_name": "Apple_Sales_Prediction",    
+            "team": "Data_Science",    
+            "dataset": "Apple_Sales",    
+            "purpose": "Sales_Prediction"
+}
+
+experiment_id = mlflow.create_experiment(    
+      name="apples",    
+      tags=tags
+)
+
+print("Experiment created successfully!")
+print("Experiment ID:", experiment_id)
+
+experiments = mlflow.search_experiments(    
+   filter_string="tags.project_name = 'Apple_Sales_Prediction'"
+)
+
+for exp in experiments:    
+   print("Experiment Name:", exp.name)   
+   print("Experiment ID:", exp.experiment_id)    
+   print("Tags:", exp.tags)
+
+3. Run the Python File
+python apples.py
+4. Verify Results
+1. Open MLflow UI: http://127.0.0.1:5000.
+2. Find the apples experiment.
+3. Open it and check its tags.
+4. Verify the project_name tag.
+Result: Successfully created the apples experiment with meaningful tags and searched experiments using the project_name tag key.
+---------------------------------------------------------------------------------------------------
+5. Generates a synthetic dataset for predicting apple sales demand with seasonality and 
+inflation.
+>>>>>>
+1. Install Required Libraries
+pip install pandas numpy matplotlib
+
+2. Create Python File
+Create a file named apple_sales.py.
+3. Add the Following Code
+import numpy as np
+import pandas as pd
+
+np.random.seed(42)
+
+# Generate 1000 days of data
+days = 1000
+
+data = pd.DataFrame({
+    "day": np.arange(days)
+})
+
+# Seasonality
+data["seasonality"] = 100 + 30 * np.sin(2 * np.pi * data["day"] / 365)
+
+# Inflation
+data["inflation"] = 1 + (0.05 / 365) * data["day"]
+
+# Apple sales demand
+data["apple_sales"] = (
+    data["seasonality"] * data["inflation"]
+    + np.random.normal(0, 5, days)
+)
+
+data.to_csv("apple_sales.csv", index=False)
+
+print(data.head())
+print("Dataset generated successfully!")
+4. Run Python File
+python apple_sales.py
+5. Verify Dataset
+Check the generated file:
+apple_sales.csv
+6. View Dataset
+Open apple_sales.csv in Excel or use:
+print(data.head(10))
+Result: Successfully generated a synthetic apple sales dataset containing seasonality, inflation, and apple sales demand.
+--------------------------------------------------------------------------------------------------
+6. Using MLflow Tracking Train and log the model.
+>>>>>>
+Install Required Libraries
+pip install mlflow pandas scikit-learn
+
+2. Create Python File
+Create a file named train_model.py.
+3. Add the Following Code:
+import pandas as pd
+import mlflow
+import mlflow.sklearn
+
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_squared_error
+import numpy as np
+
+# Connect to MLflow server
+mlflow.set_tracking_uri("http://127.0.0.1:5000")
+
+# Select experiment
+mlflow.set_experiment("apples")
+
+# Load dataset
+data = pd.read_csv("apple_sales.csv")
+
+X = data[["day", "seasonality", "inflation"]]
+y = data["apple_sales"]
+
+# Split dataset
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Train and log model
+with mlflow.start_run():
+
+    model = RandomForestRegressor(
+        n_estimators=100,
+        random_state=42
+    )
+
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_test)
+
+    rmse = np.sqrt(mean_squared_error(y_test, predictions))
+
+    mlflow.log_param("n_estimators", 100)
+    mlflow.log_metric("RMSE", rmse)
+
+    mlflow.sklearn.log_model(
+        model,
+        artifact_path="apple-sales-model"
+    )
+
+    print("Model trained successfully!")
+    print("RMSE:", rmse)
+
+print("Model logged successfully in MLflow!")
+
+4. Run Python File
+python train_model.py
+
+5. Verify in MLflow UI
+1. Open http://127.0.0.1:5000.
+2. Select the apples experiment.
+3. Open the latest run.
+4. Check logged parameters.
+5. Check RMSE metric.
+6. Open Artifacts and verify the saved model.
+Result: Successfully trained the Apple Sales Prediction model and logged its parameters, RMSE metric, and model artifacts in MLflow Tracking.
+---------------------------------------------------------------------------------------------
+1. Launch MLflow tracking server for Hyperparameter Tuning & Deployment.
+>>>>>>>>>>>
+nstall MLflow
+pip install mlflow
+2. Create Project Folder
+mkdir wine-quality
+cd wine-quality
+3. Start MLflow Tracking Server
+mlflow server --host 127.0.0.1 --port 5000
+4. Open MLflow UI
+Open your browser and enter:
+http://127.0.0.1:5000
+5. Configure MLflow Tracking Client
+Create a Python file named client.py.
+Add:
+import mlflow
+
+mlflow.set_tracking_uri("http://127.0.0.1:5000")
+
+mlflow.set_experiment("Wine-Quality-Prediction")
+
+print("MLflow Tracking Client configured successfully!")
+
+Open another CMD window:
+python client.py
+
+7. Verify
+- Open MLflow UI.
+- Check the Wine-Quality-Prediction experiment.
+- Verify that the experiment is created.
+Result: Successfully launched the MLflow Tracking Server and configured it for Wine Quality Hyperparameter Tuning and Model Deployment.
+----------------------------------------------------------------------------------------------
+1. Deploy Your Model Locally (Test your model with a REST API deployment).
+>>>>>>>>>>
+Install Required Libraries
+pip install mlflow
+
+2. Open MLflow UI
+http://127.0.0.1:5000
+
+3. Identify Your Best Model
+1. Open the Wine Quality experiment.
+2. Select the best-performing run.
+3. Copy its Run ID.
+4. Verify the model is available under Artifacts.
+4. Deploy Model Locally
+Open CMD and run:
+mlflow models serve -m "runs:/YOUR_RUN_ID/model" --host 127.0.0.1 --port 5001 --env-manager local
+Test REST API
+Open another CMD window and send a prediction request using PowerShell:
+$body = @{
+    inputs = @(
+        @(7.4, 0.7, 0.0, 1.9, 0.076, 11, 34, 0.9978, 3.51, 0.56, 9.4)
+    )
+} | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod -Uri "http://127.0.0.1:5001/invocations" -Method Post -ContentType "application/json" -Body $body
+
+6. Verify Output
+- Check the prediction returned by the REST API.
+- Verify that the model is running locally.
+- Check the terminal for errors.
+Result: Successfully deployed the Wine Quality Prediction model locally and tested it using the MLflow REST API.
+-------------------------------------------------------------------------------------------------
+2. Build Production Container (Create a Docker container for deployment and test it).
+>>>>>>>
+Inside your project folder, create a file named Dockerfile.
+Add:
+FROM python:3.10-slim
+
+WORKDIR /app
+
+RUN pip install mlflow scikit-learn pandas numpy
+
+COPY . /app
+
+EXPOSE 5001
+
+CMD ["mlflow", "models", "serve", "-m", "model", "--host", "0.0.0.0", "--port", "5001", "--env-manager", "local"]
+
+Download or copy your trained MLflow model into the project folder with the name model.
+3. Build Docker Image
+docker build -t wine-quality-model .
+
+4. Run Docker Container
+docker run -d -p 5001:5001 --name wine-container wine-quality-model
+
+5. Check Container Status
+docker ps
+
+6. Test REST API
+Use PowerShell:
+$body = @{
+    inputs = @(
+        @(7.4, 0.7, 0.0, 1.9, 0.076, 11, 34, 0.9978, 3.51, 0.56, 9.4)
+    )
+} | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod -Uri "http://localhost:5001/invocations" -Method Post -ContentType "application/json" -Body $body
+
+Use the same feature order and number of features as your trained model.
+7. Verify Docker Container
+docker logs wine-container
+
+Result: Successfully built a production Docker image, deployed the MLflow model inside a container, and tested its REST API.
